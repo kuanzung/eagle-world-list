@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>英文單字發音（壓縮版）</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="單字發音壓縮">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root{color-scheme:light;--bg:#f4f5fa;--card:#fff;--ink:#1f2937;--muted:#6b7280;--line:#e3e5ec;--accent:#4f46e5;--ok:#059669;--warn:#d97706;--bad:#dc2626;
+    --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font:16px/1.5 "Segoe UI","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);
+    padding:calc(16px + var(--safe-t)) 16px calc(24px + var(--safe-b))}
+  main{max-width:520px;margin:0 auto}
+  h1{font-size:1.4rem;margin:4px 0 2px}
+  .sub{color:var(--muted);margin:0 0 16px;font-size:.92rem}
+  .grade{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;
+    text-decoration:none;color:inherit;min-height:84px}
+  .grade:active{transform:scale(.99);background:#eef2ff}
+  .badge{width:56px;height:56px;border-radius:16px;background:var(--accent);color:#fff;font-weight:800;font-size:1.3rem;display:grid;place-items:center;flex:none}
+  .grade b{display:block;font-size:1.08rem}
+  .grade small{color:var(--muted)}
+  .grade .st{margin-left:auto;font-size:.85rem;white-space:nowrap}
+  .grade .arrow{color:var(--muted);font-size:1.4rem}
+  .box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:18px}
+  .box h2{font-size:1rem;margin:0 0 8px}
+  .bar{height:12px;background:#e5e7eb;border-radius:99px;overflow:hidden;margin:10px 0 6px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  .bar.done i{background:var(--ok)}
+  #msg{font-size:.92rem}
+  #detail{color:var(--muted);font-size:.82rem}
+  button{font:inherit;border:1px solid var(--line);background:#fff;border-radius:12px;min-height:44px;padding:0 14px;margin-top:10px;cursor:pointer}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  .tip{color:var(--muted);font-size:.85rem;margin-top:14px}
+  .tip summary{cursor:pointer;color:var(--ink)}
+  .tip li{margin:4px 0}
+  .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)}
+  #install{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>📘 英文單字發音（壓縮版）</h1>
+  <p class="sub">First Semester 單字表・Christopher 真人語音・壓縮音質，檔案較小</p>
+
+  <div id="grades"></div>
+
+  <section class="box" aria-live="polite">
+    <h2>離線音檔</h2>
+    <div id="msg">準備中…</div>
+    <div class="bar" id="bar"><i></i></div>
+    <div id="detail"></div>
+    <button id="retry" class="primary" hidden>重新下載</button>
+    <button id="install">📲 安裝到主畫面</button>
+  </section>
+
+  <details class="tip">
+    <summary>怎麼安裝成 App？</summary>
+    <ul>
+      <li><b>iPhone / iPad：</b>用 Safari 開啟本頁 → 按下方「分享」⬆️ → 「加入主畫面」。</li>
+      <li><b>Android：</b>用 Chrome 開啟 → 右上角 ⋮ → 「安裝應用程式」或「加到主畫面」。</li>
+      <li>音檔全部下載完成（上方顯示 ✅）後，沒有網路也能使用。</li>
+      <li>請不要在 LINE、FB 內建的瀏覽器裡使用，可能無法播放或下載。</li>
+    </ul>
+  </details>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const APP = 'wls';
+const LS = APP + '.audio.hashes';
+let hashes = {};
+try { hashes = JSON.parse(localStorage.getItem(LS) || '{}'); } catch (e) {}
+const saveHashes = () => { try { localStorage.setItem(LS, JSON.stringify(hashes)); } catch (e) {} };
+const MB = b => (b / 1048576).toFixed(1) + ' MB';
+let FILES = null, running = false;
+
+function renderGrades(list, doneByGrade) {
+  $('#grades').innerHTML = list.map(g => {
+    const d = doneByGrade ? doneByGrade[g.g] : null;
+    const st = d == null ? '' : d >= g.weeks ? '<span class="st ok">✅ 可離線</span>' : `<span class="st warn">${d}/${g.weeks} 週</span>`;
+    return `<a class="grade" href="${g.g}/"><span class="badge">${g.name}</span>
+      <span><b>Grade ${g.name.slice(1)}</b><small>${g.weeks} 週・${g.words} 個單字</small></span>${st}<span class="arrow">›</span></a>`;
+  }).join('');
+}
+
+async function loadList() {
+  try {
+    const r = await fetch('files.json', { cache: 'no-cache' });
+    FILES = await r.json();
+    try { localStorage.setItem(APP + '.files', JSON.stringify(FILES)); } catch (e) {}
+  } catch (e) {
+    try { FILES = JSON.parse(localStorage.getItem(APP + '.files')); } catch (e2) {}
+  }
+  return FILES;
+}
+
+async function status(cache) {
+  const done = {}, need = [];
+  for (const g of FILES.grades) done[g.g] = 0;
+  for (const f of FILES.files) {
+    const hit = hashes[f.u] === f.h && await cache.match(new URL(f.u, location.href).href);
+    if (hit) done[f.g]++; else need.push(f);
+  }
+  return { done, need };
+}
+
+async function download() {
+  if (running || !FILES) return;
+  if (!('caches' in window)) { $('#msg').innerHTML = '<span class="bad">這個瀏覽器不支援離線存檔，請改用 Safari 或 Chrome。</span>'; return; }
+  running = true; $('#retry').hidden = true;
+  const cache = await caches.open(APP + '-audio');
+  const total = FILES.files.reduce((s, f) => s + f.b, 0);
+  let { done, need } = await status(cache);
+  renderGrades(FILES.grades, done);
+  let got = total - need.reduce((s, f) => s + f.b, 0);
+  const show = () => {
+    const p = total ? got / total : 1;
+    $('#bar i').style.width = (p * 100).toFixed(1) + '%';
+    $('#detail').textContent = `${MB(got)} / ${MB(total)}`;
+  };
+  show();
+  if (!need.length) return finish(true);
+  $('#msg').textContent = `正在下載音檔（${need.length} 個檔案），請保持在本頁…`;
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let fail = 0, i = 0;
+  async function worker() {
+    while (i < need.length) {
+      const f = need[i++];
+      const url = new URL(f.u, location.href).href;
+      try {
+        const r = await fetch(url + '?dl=' + f.h, { cache: 'no-store' });
+        if (!r.ok) throw new Error(r.status);
+        const buf = await r.arrayBuffer();
+        await cache.put(url, new Response(buf, { headers: { 'Content-Type': 'audio/mpeg', 'Content-Length': String(buf.byteLength) } }));
+        hashes[f.u] = f.h; saveHashes();
+        got += f.b; done[f.g]++; show(); renderGrades(FILES.grades, done);
+      } catch (e) { fail++; }
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  finish(fail === 0, fail);
+}
+
+function finish(ok, fail) {
+  running = false;
+  $('#bar').classList.toggle('done', ok);
+  if (ok) {
+    $('#msg').innerHTML = '<span class="ok">✅ 全部音檔已存在這台裝置，可以離線使用。</span>';
+  } else {
+    $('#msg').innerHTML = `<span class="bad">有 ${fail} 個檔案下載失敗，請確認網路後再試一次。</span>`;
+    $('#retry').hidden = false;
+  }
+}
+
+$('#retry').onclick = download;
+
+let deferred = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; $('#install').style.display = 'inline-block'; });
+$('#install').onclick = async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $('#install').style.display = 'none'; };
+
+(async () => {
+  if ('serviceWorker' in navigator) {
+    try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  }
+  if (!await loadList()) { $('#msg').innerHTML = '<span class="bad">讀不到單字清單，請連上網路後重新開啟。</span>'; return; }
+  renderGrades(FILES.grades, null);
+  download();
+})();
+</script>
+</body>
+</html>

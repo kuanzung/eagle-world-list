@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#4f46e5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="單字發音壓縮">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="icon" href="../icons/icon-192.png">
+<title>G1 單字發音（壓縮版）</title>
+<meta name="claude:search" content="A phone-friendly English vocabulary pronunciation practice page for a Grade 1 first-semester word list, grouped by week into Phonics, Spelling and Reading Plus panels. Large tap targets let learners tap words to select them, select a whole group or week, and play the picks from a bottom player bar, either pronounced only or pronounced, spelled and pronounced again, with looping. Every word and its spelling are pre-recorded in one natural American male voice, with letters lighting up as they are spelled; a settings sheet adjusts playback speed. Like a flashcard audio drill or spelling bee practice app.">
+<style>
+  :root{
+    color-scheme:light;
+    --bg:#f4f5fa; --card:#fff; --ink:#1f2937; --muted:#6b7280; --line:#e3e5ec;
+    --accent:#4f46e5; --accent-soft:#eef2ff;
+    --phonics:#2563eb; --spelling:#059669; --reading:#d97706;
+    --sel:#4f46e5; --play:#f43f5e;
+    --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  }
+  *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+  html{scroll-padding-top:120px;scroll-padding-bottom:180px}
+  body{margin:0;font:16px/1.4 "Segoe UI","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip;padding-bottom:calc(170px + var(--safe-b))}
+  button,select,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+
+  /* 頂部 */
+  .top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line);padding:calc(8px + var(--safe-t)) 12px 8px}
+  .row{display:flex;align-items:center;gap:8px}
+  .top h1{font-size:1rem;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pill{background:var(--accent-soft);color:var(--accent);font-weight:700;border-radius:999px;padding:4px 10px;font-size:.85rem;white-space:nowrap}
+  .icon{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:1.2rem;display:grid;place-items:center;flex:none}
+  .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+  .seg button{flex:1;border:0;background:transparent;padding:10px 8px;min-height:44px;font-size:.92rem;white-space:nowrap}
+  .seg button.on{background:var(--accent);color:#fff;font-weight:600}
+  .tools{margin-top:8px;gap:6px}
+  .tools .seg{flex:1.4}
+  .sbtn{border:1px solid var(--line);background:#fff;border-radius:12px;min-height:44px;padding:0 10px;font-size:.88rem;white-space:nowrap}
+  .sbtn.on{background:#fef3c7;border-color:#f59e0b}
+
+  /* 清單 */
+  main{padding:10px 10px 0}
+  details.week{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+  details.week>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;min-height:56px}
+  details.week>summary::-webkit-details-marker{display:none}
+  .wtitle{font-weight:700;font-size:1.08rem}
+  .wsub{font-size:.75rem;color:var(--muted)}
+  .wcount{margin-left:auto;font-size:.8rem;color:var(--muted);text-align:right;white-space:nowrap}
+  .arrow{color:var(--muted);transition:transform .15s;font-size:.8rem}
+  details[open]>summary .arrow{transform:rotate(90deg)}
+  .selbtn{border:1px solid var(--line);background:#fff;border-radius:10px;min-height:40px;min-width:64px;padding:0 10px;font-size:.85rem;white-space:nowrap}
+  .selbtn.all{background:var(--accent);border-color:var(--accent);color:#fff}
+  .selbtn.part{background:var(--accent-soft);border-color:#c7d2fe;color:var(--accent)}
+  .wbody{padding:0 8px 8px}
+  details.group{border-top:1px solid var(--line);border-left:5px solid var(--phonics);border-radius:10px;margin-top:8px;background:#fff;box-shadow:0 0 0 1px var(--line)}
+  details.group.Spelling{border-left-color:var(--spelling)}
+  details.group.Reading{border-left-color:var(--reading)}
+  details.group>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:6px 8px;min-height:52px}
+  details.group>summary::-webkit-details-marker{display:none}
+  .gname{flex:1;line-height:1.2}
+  .gname b{display:block;font-size:.95rem}
+  .gname small{color:var(--muted);font-size:.75rem}
+  .gplay{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;flex:none}
+  .words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px 8px 10px}
+  @media(min-width:520px){.words{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  .chip{display:flex;align-items:stretch;border:1.5px solid var(--line);border-radius:12px;background:#fff;min-height:48px;overflow:hidden;user-select:none}
+  .chip .w{flex:1;border:0;background:transparent;text-align:left;padding:8px 6px 8px 10px;font-size:15.5px;display:flex;align-items:center;gap:6px;line-height:1.2}
+  .chip .t{flex:1 1 auto;min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none;overflow:hidden}
+  .chip.long{grid-column:1/-1}
+  .chip .w::before{content:"";flex:none;width:18px;height:18px;border-radius:6px;border:2px solid #c3c7d1;background:#fff}
+  .chip.sel{border-color:var(--sel);background:var(--accent-soft)}
+  .chip.sel .w::before{background:var(--sel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;border-color:var(--sel)}
+  body.tapsay .chip .w::before{display:none}
+  .chip .spk{width:44px;flex:none;border:0;border-left:1px solid var(--line);background:#fafafa;font-size:1rem}
+  .chip.playing{border-color:var(--play);box-shadow:0 0 0 3px rgba(244,63,94,.25)}
+  body.onlysel .chip:not(.sel){display:none}
+  body.onlysel details.group.none, body.onlysel details.week.none{display:none}
+  .empty{display:none;text-align:center;color:var(--muted);padding:40px 20px}
+  body.onlysel.nosel .empty{display:block}
+
+  /* 底部播放列 */
+  .player{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.08);padding:8px 12px calc(10px + var(--safe-b))}
+  .nowrow{display:flex;align-items:baseline;gap:8px;min-height:34px}
+  .nowword{font-size:1.5rem;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nowmeta{font-size:.75rem;color:var(--muted);white-space:nowrap}
+  .letters{display:flex;flex-wrap:wrap;gap:3px;min-height:4px;margin:2px 0 6px}
+  .letters span{min-width:22px;text-align:center;padding:2px 4px;border-radius:6px;background:var(--accent-soft);font-weight:700;font-size:.95rem;transition:transform .1s}
+  .letters span.gap{background:transparent;min-width:8px}
+  .letters span.hit{background:var(--play);color:#fff;transform:scale(1.15)}
+  .ctrls{display:flex;gap:6px;align-items:center}
+  .ctrls .icon{width:46px;height:48px}
+  .play{flex:1;height:52px;border-radius:14px;border:0;background:var(--accent);color:#fff;font-weight:700;font-size:1.05rem}
+  .icon.on{background:#fef3c7;border-color:#f59e0b}
+  .icon:disabled,.play:disabled{opacity:.4}
+
+  /* 設定面板 */
+  .shade{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:50;display:none}
+  .sheet{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-radius:20px 20px 0 0;padding:14px 16px calc(18px + var(--safe-b));max-height:85vh;overflow:auto;transform:translateY(105%);transition:transform .22s}
+  body.sheet-open .shade{display:block}
+  body.sheet-open .sheet{transform:none}
+  .sheet h2{font-size:1.05rem;margin:0 0 10px;display:flex;align-items:center}
+  .sheet h2 button{margin-left:auto}
+  .opt{margin:12px 0}
+  .opt>label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:5px}
+  .opt select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:#fff;font-size:16px}
+  .opt input[type=range]{width:100%;height:32px}
+  .rv{float:right;color:var(--accent);font-weight:600}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .chk{display:flex;align-items:center;gap:8px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+  .chk input{width:20px;height:20px;accent-color:var(--accent)}
+  .voice{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--accent-soft);font-weight:600}
+  .note{font-size:.78rem;color:var(--muted);margin:6px 2px 0}
+  .voice small{font-weight:400;color:var(--muted)}
+  @media (prefers-reduced-motion:reduce){.sheet,.letters span{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="row">
+    <a class="icon" href="../" aria-label="回首頁" style="text-decoration:none">🏠</a>
+    <h1>📘 G1 First Semester 單字</h1>
+    <span class="pill" id="selPill">已選 0</span>
+    <button class="icon" id="setBtn" aria-label="設定">⚙️</button>
+  </div>
+  <div class="row tools">
+    <div class="seg" id="tapSeg">
+      <button data-v="select">☑ 點字選取</button><button data-v="say">🔊 點字發音</button>
+    </div>
+    <button class="sbtn" id="onlyBtn">只看已選</button>
+    <button class="sbtn" id="clearBtn">清除</button>
+  </div>
+</header>
+
+<main id="list"></main>
+<div class="empty">還沒有選任何單字。<br>關閉「只看已選」後點單字即可選取。</div>
+
+<div class="player">
+  <div class="nowrow"><div class="nowword" id="nowWord">點單字選取，再按 ▶</div><div class="nowmeta" id="nowMeta"></div></div>
+  <div class="letters" id="nowLetters"></div>
+  <div class="ctrls">
+    <button class="icon" id="prevBtn" aria-label="上一個">⏮</button>
+    <button class="play" id="playBtn">▶ 播放已選</button>
+    <button class="icon" id="stopBtn" aria-label="停止" disabled>⏹</button>
+    <button class="icon" id="nextBtn" aria-label="下一個">⏭</button>
+    <button class="icon" id="loopBtn" aria-label="循環">🔁</button>
+    <button class="icon" id="bgBtn" aria-label="背景播放">🌙</button>
+  </div>
+</div>
+
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="設定">
+  <h2>播放設定 <button class="sbtn" id="closeSheet">完成</button></h2>
+  <div class="opt"><label>播放模式</label>
+    <div class="seg" id="modeSeg"><button data-v="say">單純發音</button><button data-v="spell">發音＋拼字＋發音</button></div>
+  </div>
+  <div class="opt"><label>語音</label><div class="voice">Christopher（美國男聲・Edge 自然語音）<br><small>已預先錄好，不需網路語音、各手機聲音一致</small></div></div>
+  <div class="opt"><label>單字語速 <span class="rv" id="rateV"></span></label><input type="range" id="rate" min="0.6" max="1.6" step="0.05"></div>
+  <div class="opt"><label>拼字速度 <span class="rv" id="spellRateV"></span></label><input type="range" id="spellRate" min="0.6" max="1.8" step="0.05"></div>
+  <div class="grid2">
+    <div class="opt"><label>每字次數</label><select id="repeat"><option>1</option><option>2</option><option>3</option><option>5</option></select></div>
+    <div class="opt"><label>字間停頓</label><select id="gap"><option value="0.5">0.5 秒</option><option value="1">1 秒</option><option value="2">2 秒</option><option value="3">3 秒</option><option value="5">5 秒</option></select></div>
+  </div>
+  <div class="grid2">
+    <label class="chk"><input type="checkbox" id="loop"> 循環播放</label>
+    <label class="chk"><input type="checkbox" id="shuffle"> 隨機順序</label>
+  </div>
+  <label class="chk" style="margin-top:10px"><input type="checkbox" id="bg"> 🌙 背景播放（關螢幕、切到其他 App 也繼續）</label>
+  <div class="note">開啟後會先把清單合成音軌再播放（開始前需幾秒準備），可在鎖定畫面控制播放；播放中變更的設定，下次按播放時才會套用。</div>
+  <div class="grid2" style="margin-top:10px">
+    <button class="sbtn" id="allBtn">全部選取</button>
+    <button class="sbtn" id="collapseBtn">收合全部週次</button>
+  </div>
+</div>
+
+<script>
+{
+const RAW = `# Week 1
+## Phonics
+### Phonics
+apple|ax|bag|fan|ham|hat|man|mat|sat|bib|fill|fish|fit|hid|hit|ill|lid|six
+## Reading Plus
+### What is it?
+at|go|grass|look|near|see|something|walk
+
+# Week 2
+## Phonics
+### Phonics
+box|cot|dots|fox|hog|hot|log|mop|top
+## Reading Plus
+### Up They Go
+cannot|get|here|want|pretty|them|three|two|one
+### Fun in the Sun
+back|everywhere|like|play|say|stop|sun|with
+
+# Week 3
+## Phonics
+### Phonics
+bed|egg|fed|hen|jet|met|net|pen|pet|ten
+## Reading Plus
+### Mack Jumps Back
+back|down|find out|look down|look out|something|what
+### The Big Tree
+big|has|near|sleep|this
+
+# Week 4
+## Phonics
+### Phonics
+bus|cup|cut|duck|hug|jug|mud|nuts|rug|sun|tub
+## Reading Plus
+### Mack Plays with Muffin
+could|had|his|saw|was
+
+# Week 5
+## Phonics
+### Phonics
+bus|pet|apple|box|tub|sat|top|bed|bib|lid|fill|cup|pen|egg|rug|hit|ax|log|mat|cot
+## Reading Plus
+### Up a Tree
+bird|go away|home|mother|nest
+### A Big Friend
+be|do|friend|stop|think|went
+
+# Week 7
+## Phonics
+### Phonics
+cane|cape|cave|gate|lake|mane|rake|safe|tape|vase|bike|dive|fire|five|hive|kite|line|nine|pine|tire
+## Reading Plus
+### Funny Fred
+frog|funny|water
+### Mack Wants Water
+but|can't|come out|get|into|now|some
+
+# Week 8
+## Phonics
+### Phonics
+rope|poke|home|cone|note|robe|hole|hose|pole|nose
+## Reading Plus
+### In the Sun
+again|cold|hot|went away|where
+
+# Week 9
+## Phonics
+### Phonics
+cube|cute|flute|mule|ruler|tube|tune
+## Reading Plus
+### Look Out, Mack
+next|ran out|ran up|too
+### Looking for Zippy
+get out|her|live|squirrel|that|where
+
+# Week 10
+## Phonics
+### Phonics
+nine|bike|tube|rake|five|note|wave|hive|bone
+## Reading Plus
+### Something New
+meow|running|string|tent
+
+# Week 11
+## Phonics
+### Phonics
+nose|late|rule|bake|save|rose|bat|cane|cube
+## Reading Plus
+### Mack and the String
+around|ball|faster|kite|way
+### Something is Coming
+coming|look up|look out|bee
+
+# Week 13
+## Phonics
+### Phonics
+skate|skip|sled|slide|smell|smile|smoke|stem|step|stone
+## Reading Plus
+### Big and White
+come down|duck|here|pretty|something|squirrel|tree|turtle
+### In the Flowers
+around|flowers|very fast
+
+# Week 14
+## Phonics
+### Phonics
+scale|scare|snake|snap|snip|spell|spill|spin|spoke|swim|flag|flame|flat|flip|flute|plane|plate|play|plug|plum
+## Reading Plus
+### Mack Runs
+everywhere|faster|go back|go up|sleep|stop|tag|then
+
+# Week 15
+## Phonics
+### Phonics
+blade|clam|clap|class|clip|club|glad|glass|globe
+## Reading Plus
+### Mack Likes Flowers
+eat|new|pretty|try|went
+### Look at Me
+day|everywhere|roll over|three|two|one
+
+# Week 16
+## Reading Plus
+### A Funny Flower
+other|see|went down|went up
+
+# Week 17
+## Phonics
+### Phonics
+bride|frame|frog|grab|grade|grape|graze|grill|grin
+## Reading Plus
+### I See You
+all at once|cannot|find|stay|want
+### Staying In
+but|game|go out|jump onto|made
+
+# Week 18
+## Phonics
+### Phonics
+trip|trap|prize|crib|drip|crab|dress|drill|drum
+## Reading Plus
+### A Game with Rabbit
+both|a pretty day
+### Mack Jumps In
+fast|found|give it back|must|next|other|thing|toy|way
+
+# Week 19
+## Phonics
+### Phonics
+mask|desk|tusk|list|cost|nest|fist|cast|crust|vest|chest|lost
+## Reading Plus
+### Joy
+ask|behind|drink|elf|house|knew|live|milk`;
+
+/* ---------- 解析資料 ---------- */
+const WEEKS = [], WORDS = [], GROUPS = [];
+{
+  let wk, sec;
+  for (const line of RAW.split('\n').map(s => s.trim()).filter(Boolean)) {
+    if (line.startsWith('### ')) {
+      const g = { id: 'g' + GROUPS.length, title: line.slice(4), section: sec, week: wk, words: [] };
+      GROUPS.push(g); wk.groups.push(g);
+    } else if (line.startsWith('## ')) {
+      sec = line.slice(3); if (!wk.sections.includes(sec)) wk.sections.push(sec);
+    } else if (line.startsWith('# ')) {
+      wk = { id: 'k' + WEEKS.length, title: line.slice(2), groups: [], sections: [] }; WEEKS.push(wk);
+    } else {
+      const g = GROUPS[GROUPS.length - 1];
+      for (const t of line.split('|')) { const w = { id: 'w' + WORDS.length, text: t.trim(), group: g }; WORDS.push(w); g.words.push(w); }
+    }
+  }
+}
+const secClass = s => s.startsWith('Reading') ? 'Reading' : s;
+const speechText = t => t.replace(/[()]/g, ' ').replace(/\s*\/\s*/g, ', ').replace(/\s+/g, ' ').trim();
+function spellTokens(t) {
+  const out = [];
+  for (const ch of t) {
+    if (/[a-z]/i.test(ch)) out.push({ show: ch, say: ch.toUpperCase() });
+    else if (ch === '-') out.push({ show: '-', say: 'hyphen' });
+    else if (ch === "'") out.push({ show: "'", say: 'apostrophe' });
+    else if (out.length && !out[out.length - 1].gap) out.push({ gap: true, show: ' ' });
+  }
+  while (out.length && out[out.length - 1].gap) out.pop();
+  return out;
+}
+
+/* ---------- 設定 ---------- */
+const LS = 'g1wordlist.audio.v1';
+let saved = {};
+try {
+  saved = JSON.parse(localStorage.getItem(LS) || 'null');
+  if (!saved) { const old = JSON.parse(localStorage.getItem('g1wordlist.v1') || '{}'); saved = { sel: old.sel || [], open: old.open || ['k0'] }; }
+} catch (e) { saved = {}; }
+const S = Object.assign({ rate: 1, spellRate: 1, mode: 'spell', repeat: '1', gap: '1', loop: false, shuffle: false, bg: false, sel: [], open: ['k0'], tap: 'select' }, saved);
+const selected = new Set(S.sel);
+const save = () => { S.sel = [...selected]; try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} };
+const $ = id => document.getElementById(id);
+
+/* ---------- 建立清單 ---------- */
+const chipEl = {}, groupBtn = {}, weekBtn = {}, weekCnt = {}, groupEl = {}, weekEl = {};
+const html = [];
+for (const wk of WEEKS) {
+  const n = wk.groups.reduce((a, g) => a + g.words.length, 0);
+  html.push(`<details class="week" data-id="${wk.id}"${S.open.includes(wk.id) ? ' open' : ''}><summary>
+    <span class="arrow">▶</span><div><div class="wtitle">${wk.title}</div><div class="wsub">${wk.sections.join(' · ')}</div></div>
+    <span class="wcount" data-wc="${wk.id}">${n} 字</span><button class="selbtn" data-wsel="${wk.id}">整週</button></summary><div class="wbody">`);
+  for (const g of wk.groups) {
+    html.push(`<details class="group ${secClass(g.section)}" data-gid="${g.id}" open><summary>
+      <span class="arrow">▶</span><span class="gname"><b>${g.title}</b><small>${g.section} · ${g.words.length} 字</small></span>
+      <button class="selbtn" data-gsel="${g.id}">全選</button><button class="gplay" data-gplay="${g.id}" aria-label="播放此分類">▶</button>
+      </summary><div class="words">`);
+    for (const w of g.words) html.push(`<div class="chip${w.text.length > 12 || (w.text.length > 9 && /[ \-(\/]/.test(w.text)) ? ' long' : ''}" data-w="${w.id}"><button class="w"><span class="t">${w.text.replace(/</g, '&lt;')}</span></button><button class="spk" aria-label="發音">🔊</button></div>`);
+    html.push(`</div></details>`);
+  }
+  html.push(`</div></details>`);
+}
+$('list').innerHTML = html.join('');
+document.querySelectorAll('.chip').forEach(c => chipEl[c.dataset.w] = c);
+document.querySelectorAll('[data-gsel]').forEach(b => groupBtn[b.dataset.gsel] = b);
+document.querySelectorAll('[data-wsel]').forEach(b => weekBtn[b.dataset.wsel] = b);
+document.querySelectorAll('[data-wc]').forEach(b => weekCnt[b.dataset.wc] = b);
+document.querySelectorAll('details.group').forEach(d => groupEl[d.dataset.gid] = d);
+document.querySelectorAll('details.week').forEach(d => weekEl[d.dataset.id] = d);
+const W = Object.fromEntries(WORDS.map(w => [w.id, w]));
+const G = Object.fromEntries(GROUPS.map(g => [g.id, g]));
+const K = Object.fromEntries(WEEKS.map(k => [k.id, k]));
+
+$('list').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.gsel) { e.preventDefault(); const ws = G[t.dataset.gsel].words; toggleMany(ws); return; }
+  if (t.dataset.wsel) { e.preventDefault(); toggleMany(K[t.dataset.wsel].groups.flatMap(g => g.words)); return; }
+  if (t.dataset.gplay) { e.preventDefault(); startPlay(G[t.dataset.gplay].words.slice()); return; }
+  const chip = t.closest('.chip'); if (!chip) return;
+  const w = W[chip.dataset.w];
+  if (t.classList.contains('spk') || S.tap === 'say') sayOne(w);
+  else setMany([w], !selected.has(w.id));
+});
+document.querySelectorAll('details.week').forEach(d => d.addEventListener('toggle', () => {
+  S.open = [...document.querySelectorAll('details.week[open]')].map(x => x.dataset.id); save();
+}));
+
+function toggleMany(ws) { const all = ws.every(w => selected.has(w.id)); setMany(ws, !all); }
+function setMany(ws, on) { for (const w of ws) on ? selected.add(w.id) : selected.delete(w.id); refreshSel(); save(); }
+function paintBtn(b, n, total, lblAll, lblNone) {
+  b.classList.toggle('all', n === total); b.classList.toggle('part', n > 0 && n < total);
+  b.textContent = n === total ? '取消' : lblAll;
+}
+function refreshSel() {
+  for (const w of WORDS) chipEl[w.id].classList.toggle('sel', selected.has(w.id));
+  for (const g of GROUPS) {
+    const n = g.words.filter(w => selected.has(w.id)).length;
+    paintBtn(groupBtn[g.id], n, g.words.length, '全選'); groupEl[g.id].classList.toggle('none', n === 0);
+  }
+  for (const k of WEEKS) {
+    const ws = k.groups.flatMap(g => g.words); const n = ws.filter(w => selected.has(w.id)).length;
+    paintBtn(weekBtn[k.id], n, ws.length, '整週'); weekEl[k.id].classList.toggle('none', n === 0);
+    weekCnt[k.id].textContent = n ? `${n}/${ws.length}` : `${ws.length} 字`;
+  }
+  $('selPill').textContent = '已選 ' + selected.size;
+  document.body.classList.toggle('nosel', selected.size === 0);
+  if (state === 'idle') $('playBtn').textContent = `▶ 播放已選 (${selected.size})`;
+}
+
+/* ---------- 音檔播放（Edge Christopher 預錄） ---------- */
+const TIMINGS = {"apple":[[0,187],[200,487],[500,775],[787,1025],[1037,1350]],"ax":[[0,219],[231,793]],"bag":[[0,206],[219,456],[469,969]],"fan":[[0,179],[191,403],[416,853]],"ham":[[0,211],[224,411],[424,799]],"hat":[[0,225],[237,387],[399,887]],"man":[[0,164],[177,364],[377,789]],"mat":[[0,160],[173,310],[323,785]],"sat":[[0,192],[205,368],[380,868]],"bib":[[0,180],[192,418],[430,855]],"fill":[[0,183],[195,408],[421,745],[758,1133]],"fish":[[0,183],[195,421],[433,721],[733,1245]],"fit":[[0,158],[171,295],[308,758]],"hid":[[0,243],[256,393],[406,831]],"hit":[[0,219],[231,356],[369,843]],"ill":[[0,182],[195,482],[495,870]],"lid":[[0,191],[204,317],[329,767]],"six":[[0,214],[226,451],[464,988]],"at":[[0,102],[114,602]],"go":[[0,339],[351,739]],"grass":[[0,352],[365,777],[789,989],[1002,1302],[1315,1802]],"look":[[0,267],[279,529],[541,729],[741,1229]],"near":[[0,229],[241,454],[467,704],[717,1191]],"see":[[0,253],[266,516],[528,878]],"something":[[0,250],[263,513],[525,825],[837,1100],[1113,1500],[1513,1850],[1863,2163],[2175,2463],[2475,2925]],"walk":[[0,405],[418,668],[680,942],[955,1380]],"box":[[0,219],[231,493],[506,1081]],"cot":[[0,363],[375,613],[625,1137]],"dots":[[0,247],[260,472],[484,797],[810,1297]],"fox":[[0,196],[209,422],[434,984]],"hog":[[0,249],[262,487],[499,987]],"hot":[[0,237],[249,449],[462,937]],"log":[[0,229],[241,417],[429,904]],"mop":[[0,184],[196,346],[359,834]],"top":[[0,262],[275,437],[449,937]],"cannot":[[0,296],[309,596],[609,959],[972,1234],[1246,1384],[1396,1872]],"get":[[0,301],[314,577],[589,1101]],"here":[[0,266],[278,553],[566,966],[978,1328]],"want":[[0,406],[419,693],[706,981],[993,1456]],"pretty":[[0,271],[283,645],[658,908],[921,1245],[1258,1545],[1558,1995]],"them":[[0,207],[220,495],[507,683],[695,1083]],"three":[[0,208],[221,558],[571,821],[834,1071],[1084,1421]],"two":[[0,216],[229,703],[716,1066]],"one":[[0,233],[245,483],[495,833]],"back":[[0,206],[219,443],[456,731],[743,1206]],"everywhere":[[0,160],[173,547],[560,897],[910,1310],[1323,1585],[1597,2097],[2110,2460],[2473,2760],[2773,3160],[3173,3523]],"like":[[0,217],[229,354],[367,717],[729,1067]],"play":[[0,217],[229,467],[479,591],[604,1029]],"say":[[0,206],[219,319],[331,769]],"stop":[[0,239],[252,552],[565,752],[765,1252]],"sun":[[0,200],[213,350],[363,725]],"with":[[0,382],[394,620],[632,920],[932,1444]],"bed":[[0,231],[243,506],[519,981]],"egg":[[0,188],[200,576],[588,1076]],"fed":[[0,193],[206,393],[406,843]],"hen":[[0,219],[232,394],[406,819]],"jet":[[0,285],[298,523],[535,1023]],"met":[[0,180],[192,342],[355,830]],"net":[[0,182],[194,344],[357,832]],"pen":[[0,221],[233,458],[471,921]],"pet":[[0,219],[231,456],[469,969]],"ten":[[0,220],[233,433],[445,895]],"down":[[0,258],[270,495],[508,970],[982,1408]],"find_out":[[0,183],[195,445],[458,733],[745,1145],[2008,2245],[2258,2483],[2495,2958]],"look_down":[[0,267],[279,529],[541,729],[741,1229],[2104,2441],[2454,2679],[2691,3154],[3167,3591]],"look_out":[[0,267],[279,529],[541,729],[741,1229],[2104,2341],[2354,2579],[2591,3054]],"what":[[0,383],[395,695],[708,858],[871,1345]],"big":[[0,192],[205,430],[442,930]],"has":[[0,219],[231,456],[469,981]],"sleep":[[0,250],[263,487],[500,725],[737,975],[987,1475]],"this":[[0,197],[209,485],[497,735],[747,1259]],"bus":[[0,156],[169,381],[393,906]],"cup":[[0,208],[220,370],[382,832]],"cut":[[0,221],[233,433],[446,921]],"duck":[[0,98],[111,248],[261,535],[548,1011]],"hug":[[0,231],[243,406],[419,869]],"jug":[[0,285],[298,535],[548,1010]],"mud":[[0,176],[188,351],[364,751]],"nuts":[[0,145],[158,308],[320,570],[582,1070]],"rug":[[0,116],[129,291],[303,753]],"tub":[[0,199],[212,387],[399,787]],"could":[[0,390],[403,666],[678,978],[990,1253],[1266,1666]],"had":[[0,231],[243,456],[469,919]],"his":[[0,241],[254,454],[467,979]],"saw":[[0,230],[242,492],[505,1080]],"was":[[0,406],[419,656],[669,1181]],"bird":[[0,231],[243,519],[531,781],[793,1206]],"go_away":[[0,339],[351,739],[1601,1927],[1939,2451],[2464,2689],[2701,3151]],"home":[[0,246],[259,484],[496,772],[784,1122]],"mother":[[0,214],[226,464],[476,864],[876,1188],[1201,1438],[1451,1888]],"nest":[[0,183],[195,383],[395,671],[683,1108]],"be":[[0,244],[257,620]],"do":[[0,286],[299,662]],"friend":[[0,184],[196,472],[484,759],[772,1046],[1059,1322],[1334,1734]],"think":[[0,192],[204,492],[504,792],[804,1042],[1054,1480]],"went":[[0,409],[422,684],[696,972],[984,1446]],"cane":[[0,318],[330,642],[655,930],[942,1280]],"cape":[[0,367],[379,655],[667,992],[1005,1342]],"cave":[[0,408],[420,732],[745,1082],[1095,1432]],"gate":[[0,338],[351,614],[626,988],[1001,1338]],"lake":[[0,271],[283,471],[483,845],[858,1208]],"mane":[[0,189],[201,451],[464,727],[739,1064]],"rake":[[0,244],[257,407],[420,782],[794,1132]],"safe":[[0,229],[241,491],[504,791],[804,1154]],"tape":[[0,238],[250,488],[500,838],[850,1188]],"vase":[[0,323],[336,610],[623,973],[986,1323]],"bike":[[0,230],[242,518],[530,918],[930,1280]],"dive":[[0,238],[251,488],[501,814],[826,1164]],"fire":[[0,175],[187,437],[449,737],[749,1075]],"five":[[0,183],[195,395],[408,721],[733,1071]],"hive":[[0,271],[283,495],[508,833],[845,1183]],"kite":[[0,299],[312,549],[562,912],[925,1249]],"line":[[0,229],[241,467],[479,729],[741,1067]],"nine":[[0,230],[242,505],[518,768],[780,1105]],"pine":[[0,270],[282,570],[582,832],[844,1170]],"tire":[[0,304],[317,617],[630,942],[954,1280]],"frog":[[0,208],[221,571],[583,771],[783,1271]],"funny":[[0,142],[155,330],[342,580],[592,792],[805,1205]],"water":[[0,405],[418,680],[692,1018],[1030,1292],[1305,1768]],"but":[[0,156],[169,406],[419,906]],"can_t":[[0,282],[294,557],[570,782],[794,1482],[1494,1932]],"come_out":[[0,390],[403,690],[703,1016],[1028,1366],[2240,2478],[2490,2716],[2728,3190]],"into":[[0,184],[197,409],[421,734],[747,1097]],"now":[[0,226],[238,450],[463,1026]],"some":[[0,254],[267,517],[529,829],[841,1191]],"rope":[[0,283],[295,471],[483,808],[821,1145]],"poke":[[0,303],[316,540],[553,953],[966,1316]],"cone":[[0,403],[416,740],[753,1016],[1028,1366]],"note":[[0,239],[252,477],[489,865],[877,1215]],"robe":[[0,258],[271,483],[495,795],[808,1158]],"hole":[[0,255],[268,505],[518,792],[805,1130]],"hose":[[0,244],[257,494],[507,807],[820,1157]],"pole":[[0,291],[304,554],[567,854],[867,1191]],"nose":[[0,219],[231,443],[456,769],[781,1119]],"again":[[0,205],[218,630],[642,955],[968,1280],[1292,1755]],"cold":[[0,403],[416,703],[716,978],[990,1390]],"went_away":[[0,409],[422,684],[696,972],[984,1446],[2322,2646],[2659,3172],[3184,3409],[3422,3872]],"where":[[0,383],[395,733],[745,1021],[1033,1408],[1421,1758]],"cube":[[0,243],[256,443],[456,743],[756,1093]],"cute":[[0,221],[233,446],[459,821],[833,1171]],"flute":[[0,192],[205,430],[442,668],[680,1018],[1030,1368]],"mule":[[0,186],[199,412],[424,674],[686,999]],"ruler":[[0,112],[125,299],[312,512],[525,725],[737,1137]],"tube":[[0,212],[225,425],[437,712],[725,1062]],"tune":[[0,187],[199,375],[387,587],[599,912]],"next":[[0,158],[171,358],[371,695],[708,1121]],"ran_out":[[0,188],[200,350],[363,763],[1626,1863],[1876,2100],[2113,2576]],"ran_up":[[0,188],[200,350],[363,763],[1626,1838],[1850,2288]],"too":[[0,317],[330,617],[630,1004]],"get_out":[[0,301],[314,577],[589,1101],[1977,2214],[2227,2451],[2464,2927]],"her":[[0,242],[255,492],[505,955]],"live":[[0,205],[218,380],[392,692],[705,1042]],"squirrel":[[0,185],[197,473],[485,723],[735,1047],[1060,1335],[1347,1610],[1623,1810],[1823,2235]],"that":[[0,222],[235,509],[522,709],[722,1209]],"wave":[[0,431],[443,731],[743,1081],[1093,1431]],"bone":[[0,254],[266,578],[591,854],[866,1204]],"meow":[[0,218],[230,492],[505,755],[768,1330]],"running":[[0,96],[108,284],[296,558],[571,884],[896,1096],[1108,1371],[1384,1834]],"string":[[0,246],[259,609],[622,1022],[1034,1284],[1296,1609],[1622,2072]],"tent":[[0,245],[257,520],[533,820],[833,1295]],"late":[[0,233],[245,433],[445,783],[795,1133]],"rule":[[0,112],[125,299],[312,537],[549,849]],"bake":[[0,231],[243,493],[506,943],[956,1306]],"save":[[0,276],[288,601],[614,964],[976,1314]],"rose":[[0,246],[259,446],[459,746],[759,1096]],"bat":[[0,181],[193,406],[419,919]],"around":[[0,278],[290,653],[666,866],[878,1103],[1116,1353],[1366,1766]],"ball":[[0,206],[219,469],[481,793],[806,1193]],"faster":[[0,191],[204,454],[467,779],[791,1054],[1067,1329],[1341,1804]],"way":[[0,417],[429,654],[667,1117]],"coming":[[0,403],[416,728],[740,1053],[1066,1328],[1340,1653],[1666,2116]],"look_up":[[0,267],[279,529],[541,729],[741,1229],[2104,2317],[2329,2767]],"bee":[[0,218],[230,518],[530,892]],"skate":[[0,264],[276,651],[664,951],[964,1314],[1326,1664]],"skip":[[0,217],[229,541],[554,717],[729,1179]],"sled":[[0,225],[237,463],[475,650],[663,1087]],"slide":[[0,263],[275,563],[575,713],[725,1063],[1075,1413]],"smell":[[0,237],[250,437],[450,663],[675,963],[975,1350]],"smile":[[0,263],[275,487],[500,700],[713,963],[975,1263]],"smoke":[[0,263],[275,537],[550,775],[787,1175],[1187,1537]],"stem":[[0,225],[237,487],[500,725],[737,1125]],"step":[[0,226],[238,501],[514,714],[726,1201]],"stone":[[0,241],[254,579],[591,891],[904,1179],[1191,1529]],"come_down":[[0,390],[403,690],[703,1016],[1028,1366],[2240,2578],[2590,2816],[2828,3290],[3303,3728]],"tree":[[0,324],[336,724],[736,974],[986,1324]],"turtle":[[0,172],[184,322],[334,546],[559,834],[846,1084],[1096,1384]],"flowers":[[0,179],[191,441],[454,667],[679,1154],[1167,1454],[1467,1879],[1891,2367]],"very_fast":[[0,310],[323,610],[623,948],[960,1386],[2260,2510],[2523,2760],[2773,3060],[3073,3498]],"scale":[[0,248],[261,573],[585,861],[873,1185],[1198,1511]],"scare":[[0,251],[264,626],[638,964],[976,1376],[1388,1726]],"snake":[[0,254],[267,617],[629,867],[879,1254],[1267,1617]],"snap":[[0,230],[242,518],[530,705],[718,1180]],"snip":[[0,217],[229,454],[467,579],[591,1029]],"spell":[[0,238],[251,564],[576,851],[864,1176],[1188,1576]],"spill":[[0,226],[238,576],[588,888],[901,1226],[1238,1614]],"spin":[[0,226],[238,526],[538,826],[838,1251]],"spoke":[[0,238],[251,614],[626,888],[901,1301],[1314,1664]],"swim":[[0,236],[249,712],[724,986],[999,1362]],"flag":[[0,179],[191,454],[467,629],[641,1117]],"flame":[[0,200],[213,450],[463,625],[637,900],[913,1250]],"flat":[[0,179],[191,429],[441,591],[604,1079]],"flip":[[0,168],[180,405],[418,530],[542,980]],"plane":[[0,234],[246,522],[534,784],[796,1072],[1084,1409]],"plate":[[0,197],[210,497],[510,710],[723,1085],[1097,1435]],"plug":[[0,199],[212,437],[449,675],[687,1149]],"plum":[[0,196],[209,409],[422,622],[634,984]],"go_back":[[0,339],[351,739],[1601,1877],[1889,2114],[2127,2401],[2414,2877]],"go_up":[[0,339],[351,739],[1601,1814],[1827,2264]],"tag":[[0,243],[255,468],[481,955]],"then":[[0,209],[222,497],[509,659],[672,1097]],"blade":[[0,243],[256,569],[581,831],[843,1193],[1206,1556]],"clam":[[0,283],[296,533],[546,721],[733,1096]],"clap":[[0,271],[283,558],[571,721],[733,1195]],"class":[[0,297],[310,610],[622,822],[834,1110],[1122,1584]],"clip":[[0,266],[278,503],[516,628],[640,1078]],"club":[[0,271],[283,483],[496,646],[659,1033]],"glad":[[0,327],[339,652],[665,852],[865,1302]],"glass":[[0,339],[352,665],[677,889],[902,1189],[1202,1689]],"globe":[[0,327],[340,653],[665,890],[903,1215],[1227,1577]],"eat":[[0,205],[218,430],[442,942]],"new":[[0,190],[202,415],[428,1002]],"try":[[0,298],[311,574],[586,998]],"day":[[0,199],[212,336],[349,799]],"roll_over":[[0,242],[255,442],[455,742],[755,1130],[1992,2318],[2330,2668],[2680,2968],[2980,3455]],"other":[[0,227],[239,577],[589,902],[915,1152],[1165,1602]],"went_down":[[0,409],[422,684],[696,972],[984,1446],[2322,2659],[2672,2896],[2909,3372],[3384,3809]],"went_up":[[0,409],[422,684],[696,972],[984,1446],[2322,2534],[2546,2984]],"bride":[[0,242],[255,692],[705,929],[942,1317],[1329,1667]],"frame":[[0,192],[205,480],[492,655],[668,942],[955,1292]],"grab":[[0,364],[376,776],[789,926],[939,1364]],"grade":[[0,368],[380,843],[856,1106],[1118,1480],[1493,1843]],"grape":[[0,364],[376,838],[851,1064],[1076,1401],[1414,1751]],"graze":[[0,365],[377,839],[852,1102],[1115,1502],[1515,1865]],"grill":[[0,352],[365,802],[815,1052],[1065,1402],[1415,1802]],"grin":[[0,352],[365,789],[802,1002],[1015,1427]],"all_at_once":[[0,207],[220,520],[532,894],[1757,1894],[1907,2394],[3257,3557],[3570,3820],[3832,4144],[4157,4482]],"find":[[0,183],[195,445],[458,733],[745,1145]],"stay":[[0,240],[253,566],[578,753],[766,1216]],"game":[[0,301],[314,564],[577,864],[877,1227]],"go_out":[[0,339],[351,739],[1601,1839],[1851,2077],[2089,2551]],"jump_onto":[[0,261],[273,511],[523,723],[736,1149],[2023,2323],[2336,2549],[2561,2899],[2911,3261]],"made":[[0,197],[210,460],[473,823],[835,1185]],"trip":[[0,280],[292,492],[504,630],[642,1092]],"trap":[[0,303],[316,629],[641,741],[753,1216]],"prize":[[0,293],[306,643],[656,869],[881,1269],[1281,1619]],"crib":[[0,377],[389,689],[702,827],[839,1252]],"drip":[[0,231],[244,444],[457,581],[594,1044]],"crab":[[0,421],[433,783],[795,921],[933,1345]],"dress":[[0,246],[259,571],[583,796],[809,1071],[1083,1571]],"drill":[[0,230],[243,493],[506,730],[743,1068],[1080,1456]],"drum":[[0,220],[232,358],[370,545],[558,920]],"both":[[0,243],[256,530],[543,930],[943,1493]],"a_pretty_day":[[0,338],[1200,1538],[1550,1912],[1925,2175],[2188,2512],[2525,2812],[2825,3262],[4138,4412],[4425,4550],[4562,5012]],"fast":[[0,184],[196,434],[446,734],[746,1172]],"found":[[0,195],[208,445],[458,708],[721,958],[971,1371]],"give_it_back":[[0,336],[348,624],[636,961],[974,1311],[2186,2361],[2374,2824],[3686,3961],[3974,4198],[4211,4486],[4498,4961]],"must":[[0,186],[199,386],[399,612],[624,1024]],"thing":[[0,209],[222,535],[547,847],[859,1159],[1172,1622]],"toy":[[0,276],[288,476],[488,938]],"mask":[[0,185],[197,410],[423,697],[710,1123]],"desk":[[0,212],[224,462],[474,736],[749,1174]],"tusk":[[0,159],[172,359],[372,584],[596,1009]],"list":[[0,227],[239,415],[427,752],[765,1177]],"cost":[[0,354],[367,654],[667,941],[954,1379]],"fist":[[0,191],[204,429],[441,754],[767,1179]],"cast":[[0,325],[337,600],[613,913],[925,1350]],"crust":[[0,337],[350,537],[550,725],[737,950],[963,1363]],"vest":[[0,277],[290,552],[564,852],[864,1290]],"chest":[[0,294],[307,607],[620,832],[844,1107],[1120,1532]],"lost":[[0,228],[240,428],[440,690],[703,1128]],"ask":[[0,202],[215,477],[489,915]],"behind":[[0,219],[231,519],[531,881],[893,1206],[1219,1506],[1519,1919]],"drink":[[0,229],[242,529],[542,767],[779,1029],[1042,1467]],"elf":[[0,226],[238,501],[514,964]],"house":[[0,261],[274,498],[511,761],[774,1061],[1074,1411]],"knew":[[0,334],[346,634],[646,884],[896,1459]],"milk":[[0,158],[171,358],[371,595],[608,1033]]};
+const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+/* 音檔依週次打包（audio/packs/weekNN.mp3），INDEX 記錄每個字在哪個包、哪個位置：
+   [包編號, 單字起點, 單字長度, 拼字起點, 拼字長度] */
+const INDEX = {"apple":[0,0,2268,2268,4752],"ax":[0,7020,2592,9612,3132],"bag":[0,12744,2268,15012,3564],"fan":[0,18576,2592,21168,3240],"ham":[0,24408,2376,26784,3024],"hat":[0,29808,2376,32184,3348],"man":[0,35532,2484,38016,3024],"mat":[0,41040,2484,43524,3024],"sat":[0,46548,2808,49356,3240],"bib":[0,52596,2052,54648,3132],"fill":[0,57780,2160,59940,3996],"fish":[0,63936,2484,66420,4428],"fit":[0,70848,2052,72900,2916],"hid":[0,75816,1944,77760,3132],"hit":[0,80892,1944,82836,3132],"ill":[0,85968,1944,87912,3240],"lid":[0,91152,2376,93528,2916],"six":[0,96444,3132,99576,3672],"at":[0,103248,2268,105516,2376],"go":[0,107892,1944,109836,2916],"grass":[0,112752,2700,115452,6048],"look":[0,121500,2160,123660,4428],"near":[0,128088,2160,130248,4104],"see":[0,134352,2376,136728,3348],"something":[0,140076,2592,142668,9396],"walk":[0,152064,2484,154548,4752],"box":[1,0,2700,2700,3996],"cot":[1,6696,2376,9072,4104],"dots":[1,13176,2700,15876,4644],"fox":[1,20520,2808,23328,3672],"hog":[1,27000,2592,29592,3564],"hot":[1,33156,2268,35424,3456],"log":[1,38880,2592,41472,3348],"mop":[1,44820,1836,46656,3132],"top":[1,49788,2052,51840,3456],"cannot":[1,55296,2592,57888,6264],"get":[1,64152,1944,66096,3996],"here":[1,70092,1944,72036,4644],"want":[1,76680,2268,78948,4968],"pretty":[1,83916,2052,85968,6696],"them":[1,92664,1944,94608,3996],"three":[1,98604,2160,100764,4968],"two":[1,105732,2052,107784,3888],"one":[1,111672,2052,113724,3132],"back":[1,116856,2376,119232,4320],"everywhere":[1,123552,3024,126576,11232],"like":[1,137808,2268,140076,3888],"play":[1,143964,2160,146124,3780],"say":[1,149904,2592,152496,2916],"stop":[1,155412,2376,157788,4428],"sun":[1,162216,2592,164808,2916],"with":[1,167724,1944,169668,5076],"bed":[2,0,2052,2052,3564],"egg":[2,5616,2160,7776,3888],"fed":[2,11664,2160,13824,3132],"hen":[2,16956,2160,19116,3132],"jet":[2,22248,2160,24408,3780],"met":[2,28188,2268,30456,3132],"net":[2,33588,2160,35748,3132],"pen":[2,38880,2052,40932,3564],"pet":[2,44496,2052,46548,3564],"ten":[2,50112,2052,52164,3348],"down":[2,55512,2376,57888,4860],"find_out":[2,62748,3024,65772,9504],"look_down":[2,75276,3132,78408,11448],"look_out":[2,89856,2808,92664,9828],"what":[2,102492,2268,104760,4536],"big":[2,109296,2052,111348,3456],"has":[2,114804,2808,117612,3564],"sleep":[2,121176,2700,123876,5076],"this":[2,128952,2376,131328,4428],"bus":[3,0,2268,2268,3348],"cup":[3,5616,1512,7128,3132],"cut":[3,10260,2052,12312,3456],"duck":[3,15768,2160,17928,3672],"hug":[3,21600,2160,23760,3240],"jug":[3,27000,2268,29268,3672],"mud":[3,32940,2268,35208,2916],"nuts":[3,38124,2592,40716,3888],"rug":[3,44604,2268,46872,2916],"tub":[3,49788,2268,52056,3024],"could":[3,55080,2160,57240,5616],"had":[3,62856,2268,65124,3348],"his":[3,68472,2592,71064,3564],"saw":[3,74628,2592,77220,3888],"was":[3,81108,2484,83592,4212],"bird":[4,0,2052,2052,4320],"go_away":[4,6372,2808,9180,10152],"home":[4,19332,2484,21816,3996],"mother":[4,25812,2268,28080,6264],"nest":[4,34344,2484,36828,3888],"be":[4,40716,1836,42552,2592],"do":[4,45144,1944,47088,2700],"friend":[4,49788,2484,52272,5832],"think":[4,58104,2160,60264,5076],"went":[4,65340,2160,67500,4968],"cane":[5,0,2484,2484,4536],"cape":[5,7020,2052,9072,4752],"cave":[5,13824,2592,16416,4968],"gate":[5,21384,2160,23544,4752],"lake":[5,28296,2268,30564,4320],"mane":[5,34884,2484,37368,3888],"rake":[5,41256,2376,43632,4104],"safe":[5,47736,2808,50544,4212],"tape":[5,54756,2052,56808,4212],"vase":[5,61020,2700,63720,4644],"bike":[5,68364,2268,70632,4536],"dive":[5,75168,2484,77652,4212],"fire":[5,81864,2160,84024,3888],"five":[5,87912,2592,90504,3888],"hive":[5,94392,2808,97200,4320],"kite":[5,101520,2268,103788,4428],"line":[5,108216,2376,110592,3888],"nine":[5,114480,2376,116856,3996],"pine":[5,120852,2376,123228,4212],"tire":[5,127440,2160,129600,4536],"frog":[5,134136,2592,136728,4428],"funny":[5,141156,2268,143424,4320],"water":[5,147744,2160,149904,5832],"but":[5,155736,1836,157572,3456],"can_t":[5,161028,2376,163404,6480],"come_out":[5,169884,2592,172476,10260],"into":[5,182736,2484,185220,3888],"now":[5,189108,2160,191268,3780],"some":[5,195048,2592,197640,4320],"rope":[6,0,2052,2052,4104],"poke":[6,6156,2268,8424,4644],"cone":[6,13068,2484,15552,4752],"note":[6,20304,2376,22680,4320],"robe":[6,27000,2484,29484,4212],"hole":[6,33696,2268,35964,4104],"hose":[6,40068,2808,42876,4104],"pole":[6,46980,2268,49248,4212],"nose":[6,53460,2916,56376,4104],"again":[6,60480,2376,62856,5940],"cold":[6,68796,2376,71172,4752],"went_away":[6,75924,2916,78840,12312],"where":[6,91152,2160,93312,5832],"cube":[7,0,2484,2484,3996],"cute":[7,6480,2268,8748,4212],"flute":[7,12960,2376,15336,4860],"mule":[7,20196,2484,22680,3780],"ruler":[7,26460,2376,28836,3996],"tube":[7,32832,2376,35208,3888],"tune":[7,39096,2376,41472,3456],"next":[7,44928,2592,47520,3996],"ran_out":[7,51516,3024,54540,8424],"ran_up":[7,62964,2268,65232,7560],"too":[7,72792,2052,74844,3780],"get_out":[7,78624,2484,81108,9504],"her":[7,90612,1836,92448,3456],"live":[7,95904,2700,98604,3888],"squirrel":[7,102492,2916,105408,7344],"that":[7,112752,2268,115020,4212],"wave":[8,0,2484,2484,4968],"bone":[8,7452,2376,9828,4320],"meow":[8,14148,2376,16524,4644],"running":[8,21168,2268,23436,6156],"string":[8,29592,2808,32400,6804],"tent":[8,39204,2268,41472,4536],"late":[9,0,2268,2268,4104],"rule":[9,6372,2268,8640,3240],"bake":[9,11880,2376,14256,4644],"save":[9,18900,3024,21924,4644],"rose":[9,26568,2916,29484,3996],"bat":[9,33480,2268,35748,3348],"around":[9,39096,2700,41796,5940],"ball":[9,47736,2268,50004,4212],"faster":[9,54216,2484,56700,5940],"way":[9,62640,2160,64800,3996],"coming":[9,68796,2160,70956,6912],"look_up":[9,77868,2160,80028,8964],"bee":[9,88992,1836,90828,3348],"skate":[10,0,2700,2700,5616],"skip":[10,8316,2160,10476,4212],"sled":[10,14688,2916,17604,3888],"slide":[10,21492,3024,24516,4968],"smell":[10,29484,2592,32076,4752],"smile":[10,36828,3132,39960,4536],"smoke":[10,44496,2916,47412,5292],"stem":[10,52704,2592,55296,4104],"step":[10,59400,2052,61452,4320],"stone":[10,65772,3024,68796,5292],"come_down":[10,74088,2916,77004,11880],"tree":[10,88884,1944,90828,4644],"turtle":[10,95472,2268,97740,4860],"flowers":[10,102600,3132,105732,7776],"very_fast":[10,113508,3888,117396,11124],"scale":[11,0,3024,3024,5292],"scare":[11,8316,2700,11016,5832],"snake":[11,16848,3024,19872,5616],"snap":[11,25488,2484,27972,4212],"snip":[11,32184,2592,34776,3780],"spell":[11,38556,2592,41148,5400],"spill":[11,46548,2700,49248,5508],"spin":[11,54756,2808,57564,4536],"spoke":[11,62100,2916,65016,5616],"swim":[11,70632,2700,73332,4860],"flag":[11,78192,2592,80784,3996],"flame":[11,84780,2592,87372,4428],"flat":[11,91800,2376,94176,3888],"flip":[11,98064,2052,100116,3564],"plane":[11,103680,2376,106056,4968],"plate":[11,111024,2160,113184,4968],"plug":[11,118152,2376,120528,4104],"plum":[11,124632,2160,126792,3780],"go_back":[11,130572,3024,133596,9288],"go_up":[11,142884,2052,144936,7452],"tag":[11,152388,2376,154764,3456],"then":[11,158220,2052,160272,3996],"blade":[12,0,2376,2376,5400],"clam":[12,7776,2376,10152,4104],"clap":[12,14256,1944,16200,4212],"class":[12,20412,2808,23220,5400],"clip":[12,28620,1620,30240,3888],"club":[12,34128,1944,36072,3780],"glad":[12,39852,2376,42228,4536],"glass":[12,46764,2808,49572,5724],"globe":[12,55296,2484,57780,5400],"eat":[12,63180,2052,65232,3456],"new":[12,68688,2268,70956,3672],"try":[12,74628,2052,76680,3780],"day":[12,80460,1944,82404,3132],"roll_over":[12,85536,3132,88668,10908],"other":[13,0,1836,1836,5400],"went_down":[13,7236,3132,10368,12204],"went_up":[13,22572,2160,24732,9612],"bride":[14,0,2484,2484,5724],"frame":[14,8208,2484,10692,4644],"grab":[14,15336,2376,17712,4752],"grade":[14,22464,2376,24840,6264],"grape":[14,31104,2052,33156,5940],"graze":[14,39096,2916,42012,6372],"grill":[14,48384,2268,50652,6048],"grin":[14,56700,2268,58968,4968],"all_at_once":[14,63936,3888,67824,14148],"find":[14,81972,2484,84456,4104],"stay":[14,88560,2592,91152,4320],"game":[14,95472,2268,97740,4320],"go_out":[14,102060,2808,104868,8316],"jump_onto":[14,113184,3348,116532,10476],"made":[14,127008,2376,129384,4320],"trip":[15,0,1944,1944,3996],"trap":[15,5940,1836,7776,4320],"prize":[15,12096,2916,15012,5616],"crib":[15,20628,1944,22572,4320],"drip":[15,26892,1512,28404,3780],"crab":[15,32184,2484,34668,4644],"dress":[15,39312,2484,41796,5400],"drill":[15,47196,2160,49356,4968],"drum":[15,54324,2268,56592,3564],"both":[15,60156,2268,62424,5184],"a_pretty_day":[15,67608,3564,71172,15768],"fast":[15,86940,2592,89532,4104],"found":[15,93636,2484,96120,4752],"give_it_back":[15,100872,3132,104004,15552],"must":[15,119556,2484,122040,3672],"thing":[15,125712,2160,127872,5508],"toy":[15,133380,2160,135540,3564],"mask":[16,0,2808,2808,4104],"desk":[16,6912,2376,9288,4212],"tusk":[16,13500,2484,15984,3672],"list":[16,19656,2484,22140,4212],"cost":[16,26352,2700,29052,4752],"fist":[16,33804,2376,36180,4212],"cast":[16,40392,2700,43092,4644],"crust":[16,47736,2592,50328,4752],"vest":[16,55080,2592,57672,4428],"chest":[16,62100,2592,64692,5184],"lost":[16,69876,2808,72684,3996],"ask":[16,76680,2484,79164,3456],"behind":[16,82620,2700,85320,6372],"drink":[16,91692,2268,93960,5076],"elf":[16,99036,2160,101196,3456],"house":[16,104652,2700,107352,4860],"knew":[16,112212,2268,114480,5076],"milk":[16,119556,2268,121824,3780]};
+const packs = {}, packReady = new Set();
+function loadPack(n) {
+  if (n == null) return Promise.resolve(null);
+  if (!packs[n]) packs[n] = fetch(`audio/packs/week${String(n + 1).padStart(2, '0')}.mp3`)
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b => { packReady.add(n); return b; })
+    .catch(() => { delete packs[n]; return null; });
+  return packs[n];
+}
+async function clipBytes(kind, w) {
+  const e = INDEX[slug(w.text)]; if (!e) return null;
+  if (!packReady.has(e[0])) {
+    const m = $('nowMeta'), prev = m.textContent; m.textContent = '下載音檔中…';
+    await loadPack(e[0]); if (m.textContent === '下載音檔中…') m.textContent = prev;
+  }
+  const buf = await loadPack(e[0]); if (!buf) return null;
+  return kind === 'w' ? new Uint8Array(buf, e[1], e[2]) : new Uint8Array(buf, e[3], e[4]);
+}
+const urlCache = new Map();
+async function clipSrc(kind, w) {
+  const k = kind + ':' + slug(w.text);
+  if (urlCache.has(k)) return urlCache.get(k);
+  const b = await clipBytes(kind, w); if (!b) return null;
+  const u = URL.createObjectURL(new Blob([b], { type: 'audio/mpeg' })); urlCache.set(k, u); return u;
+}
+const audio = new Audio(); audio.preload = 'auto';
+// 一段極短的靜音，用來在第一次點擊時「解鎖」iPhone 的播放權限
+const SILENT = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+let unlocked = false;
+function unlockAudio() {
+  if (unlocked) return; unlocked = true;
+  try { audio.src = SILENT; const p = audio.play(); p && p.catch(() => {}); } catch (e) {}
+}
+document.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+
+let finishClip = null, raf = 0;
+function playClip(src, rate, onTime) {
+  if (!src) return Promise.resolve(false);
+  return new Promise(resolve => {
+    if (finishClip) finishClip(false);
+    let settled = false;
+    const done = ok => {
+      if (settled) return; settled = true; finishClip = null; cancelAnimationFrame(raf);
+      audio.onended = audio.onerror = null; resolve(ok);
+    };
+    finishClip = done;
+    audio.onended = () => done(true);
+    audio.onerror = () => done(false);
+    audio.src = src;
+    audio.defaultPlaybackRate = rate; audio.playbackRate = rate;
+    audio.preservesPitch = audio.mozPreservesPitch = audio.webkitPreservesPitch = true;
+    const p = audio.play();
+    if (p) p.then(() => { audio.playbackRate = rate; }).catch(() => done(false));
+    if (onTime) { const tick = () => { if (settled) return; onTime(audio.currentTime * 1000); raf = requestAnimationFrame(tick); }; raf = requestAnimationFrame(tick); }
+  });
+}
+function stopAudio() { try { audio.pause(); } catch (e) {} if (finishClip) finishClip(true); }
+// 預先下載下一個字的音檔，減少等待
+function prefetch(w) { if (w && INDEX[slug(w.text)]) loadPack(INDEX[slug(w.text)][0]); }
+// 音檔讀不到時，改用手機內建語音
+const synth = window.speechSynthesis;
+function say(text, rate = 0.85) {
+  return new Promise(resolve => {
+    if (!synth) return resolve();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = rate;
+    const t = setTimeout(resolve, 2500 + text.length * 350);
+    u.onend = u.onerror = () => { clearTimeout(t); resolve(); };
+    synth.speak(u);
+  });
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function sayWordClip(w) {
+  const ok = await playClip(await clipSrc('w', w), +S.rate);
+  if (!ok) await say(speechText(w.text), 0.85 * S.rate);
+}
+
+/* ---------- 播放 ---------- */
+let runId = 0, playlist = [], idx = 0, state = 'idle';
+let wakeLock = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wakeLock && navigator.wakeLock) wakeLock = await navigator.wakeLock.request('screen');
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeLock = null; }
+}
+
+function showWord(w, tokens) {
+  $('nowWord').textContent = w ? w.text : '—';
+  $('nowLetters').innerHTML = (tokens || []).map(tk => `<span${tk.gap ? ' class="gap"' : ''}>${tk.show}</span>`).join('');
+  document.querySelectorAll('.chip.playing').forEach(c => c.classList.remove('playing'));
+  if (w) {
+    const c = chipEl[w.id]; c.classList.add('playing');
+    if (state === 'playing') {
+      const wd = weekEl[w.group.week.id]; if (!wd.open) wd.open = true;
+      const gd = groupEl[w.group.id]; if (!gd.open) gd.open = true;
+      c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+  }
+}
+function hitLetter(i) { const s = $('nowLetters').children; for (let k = 0; k < s.length; k++) s[k].classList.toggle('hit', k === i); }
+
+async function spellClip(w, tokens, id) {
+  const marks = TIMINGS[slug(w.text)] || [];
+  const letterIdx = tokens.map((tk, i) => tk.gap ? -1 : i).filter(i => i >= 0);
+  let last = -2;
+  const onTime = ms => {
+    if (id !== runId) return;
+    let k = -1; for (let j = 0; j < marks.length; j++) if (marks[j][0] <= ms) k = j;
+    const hit = k >= 0 && k < letterIdx.length ? letterIdx[k] : -1;
+    if (hit !== last) { last = hit; hitLetter(hit); }
+  };
+  const src = await clipSrc('s', w); if (id !== runId) return;
+  const ok = await playClip(src, +S.spellRate, onTime);
+  if (!ok && id === runId) await say(tokens.filter(t => !t.gap).map(t => t.say).join(' '), S.spellRate);
+}
+async function playWord(w, id) {
+  const tokens = S.mode === 'spell' ? spellTokens(w.text) : [];
+  showWord(w, tokens);
+  for (let r = 0; r < +S.repeat; r++) {
+    if (id !== runId) return;
+    await sayWordClip(w);
+    if (S.mode === 'spell') {
+      if (id !== runId) return;
+      await sleep(150 / S.spellRate); if (id !== runId) return;
+      await spellClip(w, tokens, id); hitLetter(-1);
+      if (id !== runId) return;
+      await sleep(150 / S.spellRate); if (id !== runId) return;
+      await sayWordClip(w);
+    }
+    if (r < +S.repeat - 1) await sleep(600);
+  }
+}
+async function run() {
+  const id = ++runId;
+  stopAudio(); synth && synth.cancel(); await sleep(30);
+  state = 'playing'; updateButtons(); keepAwake(true);
+  while (id === runId) {
+    for (; idx < playlist.length; idx++) {
+      if (id !== runId) return;
+      const w = playlist[idx];
+      $('nowMeta').textContent = `${idx + 1}/${playlist.length}`;
+      prefetch(playlist[idx + 1] || (S.loop ? playlist[0] : null));
+      await playWord(w, id);
+      if (id !== runId) return;
+      if (idx < playlist.length - 1 || S.loop) await sleep(+S.gap * 1000);
+    }
+    if (!S.loop || id !== runId) break;
+    idx = 0; if (S.shuffle) shuffle(playlist);
+  }
+  if (id === runId) { state = 'idle'; idx = 0; updateButtons(); hitLetter(-1); $('nowMeta').textContent = '播放完畢 ✔'; keepAwake(false); }
+}
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/* ---------- 背景播放：把清單預先合成成一段段完整音軌 ----------
+   關螢幕或切到其他 App 時，網頁的計時器會被暫停，逐字播放就會停。
+   背景模式把每 25 個字（含拼字與停頓）先混成一個 WAV，
+   手機只需要連續播放一個音檔，就能在背景持續播放，鎖定畫面也能控制。 */
+const SR = 24000, CHUNK = 25;
+let bg = null, bgShown = -1, bgRaf = 0;
+async function decodeClip(ctx, kind, w) {
+  try {
+    const b = await clipBytes(kind, w); if (!b) return null;
+    const ab = b.slice().buffer; // 複製一份，解碼會用掉原本的資料
+    return await new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej));
+  } catch (e) { return null; }
+}
+function wavBlob(pcm) {
+  const b = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(b);
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); ws(8, 'WAVE'); ws(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true);
+  v.setUint32(28, SR * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); ws(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  new Int16Array(b, 44).set(pcm);
+  return new Blob([b], { type: 'audio/wav' });
+}
+async function buildChunk(start, id) {
+  const ctx = new OfflineAudioContext(1, 1, SR);
+  const words = playlist.slice(start, start + CHUNK);
+  const spell = S.mode === 'spell', reps = +S.repeat, evs = [], segs = [];
+  let t = 0;
+  const silence = ms => { t += Math.round(ms * SR / 1000); };
+  for (let n = 0; n < words.length; n++) {
+    if (id !== runId) return null;
+    const w = words[n], i = start + n;
+    if (id === runId && state === 'playing' && !bg) $('nowMeta').textContent = `準備音軌 ${n + 1}/${words.length}`;
+    const [wb, sb] = await Promise.all([decodeClip(ctx, 'w', w), spell ? decodeClip(ctx, 's', w) : null]);
+    const add = (buf, kind) => {
+      if (!buf) { silence(400); return; }
+      evs.push({ s: t / SR * 1000, i, kind }); segs.push([t, buf]); t += buf.length;
+    };
+    for (let r = 0; r < reps; r++) {
+      add(wb, 'w');
+      if (spell) { silence(150); add(sb, 's'); silence(150); add(wb, 'w'); }
+      if (r < reps - 1) silence(600);
+    }
+    if (i < playlist.length - 1 || S.loop) silence(+S.gap * 1000);
+  }
+  const pcm = new Int16Array(Math.max(t, 1));
+  for (const [off, buf] of segs) {
+    const d = buf.getChannelData(0);
+    for (let k = 0; k < d.length && off + k < pcm.length; k++) pcm[off + k] = Math.max(-1, Math.min(1, d[k])) * 32767;
+  }
+  return { start, end: start + words.length, url: URL.createObjectURL(wavBlob(pcm)), evs };
+}
+function bgSetMedia(w) {
+  if (!('mediaSession' in navigator) || !w) return;
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: w.text, artist: 'G1 單字練習', album: `${w.group.week.title} · ${w.group.title}` }); } catch (e) {}
+}
+function bgSync() {
+  if (!bg || !bg.cur) return;
+  const ms = audio.currentTime * 1000, evs = bg.cur.evs;
+  let e = null; for (const x of evs) { if (x.s <= ms) e = x; else break; }
+  if (!e) return;
+  if (e.i !== bgShown) {
+    bgShown = e.i; idx = e.i; const w = playlist[e.i];
+    showWord(w, S.mode === 'spell' ? spellTokens(w.text) : []);
+    $('nowMeta').textContent = `${e.i + 1}/${playlist.length} 背景`;
+    bgSetMedia(w);
+  }
+  if (e.kind === 's') {
+    const w = playlist[e.i], marks = TIMINGS[slug(w.text)] || [], rel = ms - e.s;
+    const li = spellTokens(w.text).map((tk, i) => tk.gap ? -1 : i).filter(i => i >= 0);
+    let k = -1; for (let j = 0; j < marks.length; j++) if (marks[j][0] <= rel) k = j;
+    hitLetter(k >= 0 && k < li.length ? li[k] : -1);
+  } else hitLetter(-1);
+}
+function bgLoop() { cancelAnimationFrame(bgRaf); const f = () => { if (!bg || state !== 'playing') return; if (!document.hidden) bgSync(); bgRaf = requestAnimationFrame(f); }; bgRaf = requestAnimationFrame(f); }
+audio.addEventListener('timeupdate', () => { if (bg && document.hidden) bgSync(); });
+function bgPlayChunk(c, id) {
+  bg.cur = c;
+  const ns = c.end < playlist.length ? c.end : (S.loop ? 0 : -1);
+  const same = ns === c.start; // 整個清單只有一段且循環：直接讓音檔自己循環
+  bg.next = ns >= 0 && !same ? buildChunk(ns, id) : null;
+  audio.onended = audio.onerror = null;
+  audio.src = c.url; audio.loop = same;
+  audio.defaultPlaybackRate = audio.playbackRate = +S.rate;
+  audio.preservesPitch = audio.mozPreservesPitch = audio.webkitPreservesPitch = true;
+  audio.onended = async () => {
+    if (id !== runId) return;
+    const n = bg.next ? await bg.next : null;
+    URL.revokeObjectURL(c.url);
+    if (id !== runId) return;
+    if (!n) return bgFinish(id);
+    bgPlayChunk(n, id);
+  };
+  const p = audio.play();
+  if (p) p.then(() => { audio.playbackRate = +S.rate; }).catch(() => { if (id === runId) { state = 'paused'; updateButtons(); $('nowMeta').textContent = '請按 ▶ 繼續'; } });
+  bgLoop();
+}
+async function runBg(from) {
+  const id = ++runId; stopAudio(); synth && synth.cancel(); bgRelease();
+  state = 'playing'; updateButtons(); bgShown = -1;
+  $('nowMeta').textContent = '準備音軌…';
+  const c = await buildChunk(from, id);
+  if (!c || id !== runId) { c && URL.revokeObjectURL(c.url); return; }
+  bg = { id, cur: null, next: null };
+  bgPlayChunk(c, id);
+}
+function bgFinish(id) { if (id !== runId) return; bgRelease(); state = 'idle'; idx = 0; updateButtons(); hitLetter(-1); $('nowMeta').textContent = '播放完畢 ✔'; }
+function bgRelease() {
+  if (!bg) return;
+  audio.onended = null; audio.loop = false;
+  const b = bg; bg = null;
+  if (b.cur) URL.revokeObjectURL(b.cur.url);
+  if (b.next) b.next.then(n => n && URL.revokeObjectURL(n.url));
+}
+function bgSeek(target) {
+  if (!bg || !bg.cur || target < bg.cur.start || target >= bg.cur.end || audio.src !== bg.cur.url) return runBg(target);
+  const e = bg.cur.evs.find(x => x.i === target); if (e) audio.currentTime = e.s / 1000;
+  if (state !== 'playing') bgResume();
+}
+function bgResume() {
+  if (!bg || !bg.cur || audio.src !== bg.cur.url) return runBg(idx);
+  state = 'playing'; updateButtons(); bgShown = -1; audio.play().catch(() => {}); bgLoop();
+}
+function bgPause() { audio.pause(); state = 'paused'; updateButtons(); $('nowMeta').textContent = `暫停 ${idx + 1}/${playlist.length}`; }
+if ('mediaSession' in navigator) {
+  const ms = navigator.mediaSession, h = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) {} };
+  h('play', () => $('playBtn').click());
+  h('pause', () => { if (state === 'playing') $('playBtn').click(); });
+  h('nexttrack', () => $('nextBtn').click());
+  h('previoustrack', () => $('prevBtn').click());
+  h('stop', () => stopAll(false));
+}
+
+function startPlay(words) {
+  if (!words.length) { $('nowWord').textContent = '請先點單字選取'; return; }
+  playlist = S.shuffle ? shuffle(words) : words; idx = 0;
+  S.bg ? runBg(0) : run();
+}
+function stopAll(keepPos) {
+  if (bg && keepPos) return bgPause();
+  runId++; bgRelease(); stopAudio(); synth && synth.cancel(); keepAwake(false);
+  state = keepPos ? 'paused' : 'idle';
+  if (!keepPos) { idx = 0; showWord(null); $('nowMeta').textContent = ''; }
+  else $('nowMeta').textContent = `暫停 ${idx + 1}/${playlist.length}`;
+  updateButtons();
+}
+async function sayOne(w) {
+  if (state === 'playing') stopAll(true);
+  if (bg) { audio.onended = null; audio.loop = false; } // 背景音軌被打斷，按繼續時會重新準備
+  const id = ++runId; stopAudio(); synth && synth.cancel(); await sleep(20);
+  await playWord(w, id); if (id === runId) hitLetter(-1);
+}
+function updateButtons() {
+  $('stopBtn').disabled = state === 'idle';
+  $('playBtn').textContent = state === 'playing' ? '⏸ 暫停' : state === 'paused' ? `▶ 繼續 (${idx + 1}/${playlist.length})` : `▶ 播放已選 (${selected.size})`;
+}
+$('playBtn').onclick = () => {
+  unlockAudio();
+  if (state === 'playing') return stopAll(true);
+  if (state === 'paused' && playlist.length) return bg ? bgResume() : (S.bg ? runBg(idx) : run());
+  startPlay(WORDS.filter(w => selected.has(w.id)));
+};
+$('stopBtn').onclick = () => stopAll(false);
+const jump = d => {
+  if (!playlist.length) return;
+  idx = Math.max(0, Math.min(idx + d, playlist.length - 1));
+  if (state === 'idle') return;
+  if (bg) bgSeek(idx); else if (S.bg) runBg(idx); else run();
+};
+$('nextBtn').onclick = () => jump(1);
+$('prevBtn').onclick = () => jump(-1);
+
+/* ---------- 介面設定 ---------- */
+function bindSeg(id, key, after) {
+  const seg = $(id);
+  const paint = () => seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === S[key]));
+  seg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = b.dataset.v; paint(); save(); after && after(); });
+  paint();
+}
+const paintTap = () => document.body.classList.toggle('tapsay', S.tap === 'say');
+bindSeg('tapSeg', 'tap', paintTap); paintTap();
+bindSeg('modeSeg', 'mode');
+for (const [k, fmt] of [['rate', 'rateV'], ['spellRate', 'spellRateV']]) {
+  const el = $(k); el.value = S[k]; $(fmt).textContent = (+S[k]).toFixed(2) + 'x';
+  el.oninput = () => { S[k] = +el.value; $(fmt).textContent = S[k].toFixed(2) + 'x'; save(); };
+}
+for (const k of ['repeat', 'gap']) { $(k).value = S[k]; $(k).onchange = e => { S[k] = e.target.value; save(); }; }
+const paintLoop = () => { $('loop').checked = S.loop; $('loopBtn').classList.toggle('on', S.loop); };
+$('loop').onchange = e => { S.loop = e.target.checked; paintLoop(); save(); };
+$('loopBtn').onclick = () => { S.loop = !S.loop; paintLoop(); save(); };
+paintLoop();
+$('shuffle').checked = S.shuffle; $('shuffle').onchange = e => { S.shuffle = e.target.checked; save(); };
+const paintBg = () => { $('bg').checked = S.bg; $('bgBtn').classList.toggle('on', S.bg); };
+const setBg = on => {
+  S.bg = on; paintBg(); save();
+  if (state !== 'idle') { const i = idx; stopAll(false); idx = i; S.bg ? runBg(i) : run(); } // 播放中切換：從目前的字接著播
+};
+$('bg').onchange = e => setBg(e.target.checked);
+$('bgBtn').onclick = () => { unlockAudio(); setBg(!S.bg); };
+paintBg();
+
+const openSheet = on => document.body.classList.toggle('sheet-open', on);
+$('setBtn').onclick = () => openSheet(true);
+$('closeSheet').onclick = $('shade').onclick = () => openSheet(false);
+$('onlyBtn').onclick = () => { const on = document.body.classList.toggle('onlysel'); $('onlyBtn').classList.toggle('on', on); if (on) document.querySelectorAll('details').forEach(d => d.open = true); };
+$('clearBtn').onclick = () => setMany(WORDS, false);
+$('allBtn').onclick = () => setMany(WORDS, true);
+$('collapseBtn').onclick = () => { document.querySelectorAll('details.week').forEach(d => d.open = false); openSheet(false); };
+
+/* 單字太長時自動縮小字級，避免單字被切成兩行 */
+function fitWords(root) {
+  for (const t of (root || document).querySelectorAll('.chip .t')) {
+    if (!t.offsetParent) continue;
+    t.style.fontSize = '';
+    let fs = 15.5;
+    while (t.scrollWidth > t.clientWidth + 1 && fs > 11.5) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+    // 縮太小就改成佔滿整列
+    const chip = t.closest('.chip');
+    if (fs < 13.5 && !chip.classList.contains('long')) {
+      chip.classList.add('long'); t.style.fontSize = ''; fs = 15.5;
+      while (t.scrollWidth > t.clientWidth + 1 && fs > 11.5) { fs -= 0.5; t.style.fontSize = fs + 'px'; }
+    }
+  }
+}
+document.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => d.open && requestAnimationFrame(() => fitWords(d))));
+addEventListener('resize', () => requestAnimationFrame(() => fitWords()));
+requestAnimationFrame(() => fitWords());
+refreshSel(); updateButtons();
+}
+</script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});</script>
+</body>
+</html>
