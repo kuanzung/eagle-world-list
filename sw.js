@@ -1,7 +1,7 @@
 /* 單字發音 PWA service worker
    - 頁面（shell）：先試網路（4 秒逾時），失敗就用快取 → 有網路時自動拿到新版，沒網路也能開
    - 音檔（.mp3）：只從 'audio' 快取讀，沒有才上網抓；首頁負責一次全部下載 */
-const SHELL = 'wls-shell-1e4b4668';
+const SHELL = 'wls-shell-9489cf09';
 const AUDIO = 'wls-audio';
 const SHELL_FILES = ["index.html", "manifest.webmanifest", "files.json", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png", "g1/index.html", "g4/index.html", "g5/index.html"];
 
